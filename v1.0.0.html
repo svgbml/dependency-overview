@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/dependency-overview/program/ https://raw.githubusercontent.com/svgbml/dependency-overview/results/; form-action 'none'; base-uri 'none'">
+<title>Licentieoverzicht</title>
+<link rel="icon" href="data:,">
+<style>
+/* The back of a food package: a black frame, bars of different weight, and ingredients in running text.
+   What needs a look is printed bold, the way allergens are. No fonts from others. */
+:root { color-scheme:light dark;
+  --card:light-dark(#fff,#1b1a17); --page:light-dark(#e9e4d8,#100f0d); --ink:light-dark(#14120e,#f1ede3); --dim:light-dark(#5a5448,#b3ab9b); --hair:light-dark(#b9b2a3,#4a463d);
+  --alarm:light-dark(#a81414,#ff8f80); --look:light-dark(#7a4b00,#f0b95a); --wash:light-dark(#f3efe6,#27251f);
+  --narrow:"Arial Narrow","Helvetica Neue Condensed","Roboto Condensed","Liberation Sans Narrow",Arial,sans-serif; --sans:"Helvetica Neue",Helvetica,Arial,sans-serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--page); font:16px/1.5 var(--sans) }
+[hidden] { display:none !important }
+h1, h2, h3, p, ul { margin:0; padding:0 }
+h1, h2, h3 { font-family:var(--narrow); font-weight:700; line-height:1.1; overflow-wrap:anywhere }
+ul { list-style:none }
+a { color:inherit; text-underline-offset:.18em; text-decoration-thickness:1px; overflow-wrap:anywhere }
+button, .file, select, input[type=search] { font:inherit; min-height:44px; padding:.35rem .85rem; border:1px solid var(--ink); border-radius:0; background:var(--card); color:var(--ink) }
+button, .file, select, summary { cursor:pointer }
+button:hover, .file:hover { background:var(--wash) }
+button:disabled { color:var(--dim); border-color:var(--hair); cursor:default }
+.act, .act:hover { background:var(--ink); color:var(--card) }
+.text { border:0; background:none; padding:0 .2rem; min-height:24px; text-decoration:underline }
+:focus-visible, .file:focus-within { outline:3px solid light-dark(#1557d6,#8db6ff); outline-offset:2px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
+.dim { color:var(--dim) }
+.file { position:relative; display:flex; align-items:center }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+.check { display:flex; gap:.5rem; align-items:center; min-height:44px; cursor:pointer }
+.check input { width:1.2rem; height:1.2rem; accent-color:var(--ink) }
+.pick { display:grid; gap:.15rem; justify-items:start }
+
+header, main { width:min(78rem,100%); margin:auto; padding-inline:clamp(.75rem,3vw,2rem) }
+header { display:flex; flex-wrap:wrap; gap:.75rem 2rem; align-items:center; justify-content:space-between; padding-block:1rem }
+h1 { font-size:1.5rem }
+main { padding-bottom:4rem }
+#status:empty { display:none }
+#status { padding-bottom:.75rem }
+#start { display:grid; gap:1.5rem; padding:clamp(1.25rem,5vw,3.5rem); background:var(--card); border:2px solid var(--ink) }
+.big { font:700 clamp(1.6rem,4vw,2.6rem)/1.15 var(--narrow); max-width:24ch }
+
+#work { display:grid; grid-template-columns:minmax(0,22rem) minmax(0,1fr); gap:clamp(1rem,2.5vw,2rem); align-items:start }
+#label, #list { background:var(--card); border:2px solid var(--ink); padding:.85rem 1rem }
+#label { position:sticky; top:1rem }
+#verdict { font-size:2.5rem; padding-bottom:.5rem; border-bottom:1px solid var(--ink) }
+#when { padding:.5rem 0 .6rem; border-bottom:12px solid var(--ink) }
+#label h3 { padding:.45rem 0; border-bottom:5px solid var(--ink); font-size:1.1rem }
+#facts button { display:flex; gap:1rem; justify-content:space-between; align-items:center; width:100%; padding:.45rem 0; border:0; border-bottom:1px solid var(--hair); text-align:left }
+#facts small { display:block; font-size:.875rem; line-height:1.3; color:var(--dim) }
+#facts strong { font:700 1.6rem/1 var(--narrow); font-variant-numeric:tabular-nums }
+#factsNote { padding-top:.5rem; font-size:.875rem }
+
+#tabs { display:grid; grid-template-columns:repeat(3,1fr); margin:-.85rem -1rem 0; border-bottom:2px solid var(--ink) }
+#tabs button { border:0; border-right:1px solid var(--ink); font:700 1.1rem var(--narrow); min-height:52px; padding:.25rem }
+#tabs button:last-child { border-right:0 }
+#tabs [aria-pressed=true] { background:var(--ink); color:var(--card) }
+#tools { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:end; padding:.85rem 0 }
+#tools[data-view=todo] :is(.pick,.check) { display:none }
+#tools label > span { font-size:.875rem }
+#tools .check > span { font-size:1rem }
+.search { display:grid; gap:.15rem; flex:1 1 13rem }
+.search input { width:100% }
+
+.why { border-top:5px solid var(--ink); padding:.6rem 0 1.5rem }
+.why h3 { font-size:1.5rem }
+.why > p { max-width:62ch }
+.why > .level { font-weight:700; color:var(--look) }
+.level-fix > .level { color:var(--alarm) }
+#view ul { margin-top:.6rem; border-top:1px solid var(--hair) }
+#view li { display:grid; grid-template-columns:minmax(0,14rem) minmax(0,1fr); gap:.1rem 1rem; padding:.45rem 0; border-bottom:1px solid var(--hair) }
+#view li > div { min-width:0; overflow-wrap:anywhere }
+.done > span + div { grid-column:2 }
+summary { padding:.6rem 0; font-weight:700 }
+
+.part { border-top:1px solid var(--ink) }
+.part summary { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 1rem; font-weight:400; list-style:none }
+.part summary::-webkit-details-marker { display:none }
+.part summary:hover .name { text-decoration:underline }
+.part .name { font:700 1.15rem/1.35 var(--narrow); overflow-wrap:anywhere }
+.part .name::before { content:"+"; display:inline-block; width:1.1rem }
+.part[open] .name::before { content:"−" }
+.part .dim { grid-column:1 / -1; padding-left:1.1rem; font-size:.9rem }
+.part ul { margin:0 0 .75rem 1.1rem }
+.lic { overflow-wrap:anywhere }
+.lic.limited, .lic.unknown { font-weight:700; color:var(--alarm) }
+.lic.share { font-weight:700; color:var(--look) }
+.part .lic { max-width:16rem; text-align:right }
+
+.repos article { border-top:5px solid var(--ink); padding:.5rem 0 1.25rem }
+.repos h3 { font-size:1.35rem }
+.repos p { max-width:75ch; margin-top:.3rem; overflow-wrap:anywhere }
+.loud { font-weight:700 }
+
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem clamp(1rem,4vw,2rem); background:var(--card); border-bottom:2px solid var(--ink) }
+#update p { flex:1 1 18rem }
+#hint { position:fixed; inset:0; z-index:2; display:grid; place-items:center; background:color-mix(in srgb,var(--page) 92%,transparent); font:700 2rem var(--narrow); pointer-events:none }
+dialog { border:2px solid var(--ink); padding:1.5rem; max-width:min(44rem,92vw); color:var(--ink); background:var(--card) }
+dialog::backdrop { background:rgba(10,10,10,.6) }
+dialog h3 { font-size:1.15rem; margin:1.1rem 0 .3rem }
+dialog ul { list-style:square; padding-left:1.2rem }
+dialog .pick, dialog form { margin-top:1rem }
+@media (max-width:900px) { #work { grid-template-columns:minmax(0,1fr) } #label { position:static } #verdict { font-size:2rem } }
+@media (max-width:560px) { #view li { grid-template-columns:minmax(0,1fr) } .done > span + div { grid-column:1 } .part summary { grid-template-columns:minmax(0,1fr) } .part .lic { text-align:left; padding-left:1.1rem } }
+@media print { header .row, #tools, #tabs, #update, #hint { display:none !important } #label { position:static } }
+</style>
+</head>
+<body>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<header>
+  <h1 data-t="app"></h1>
+  <div class="row">
+    <label class="file"><span data-t="choose"></span><input type="file" id="files" accept=".json"></label>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<main>
+  <p id="status" role="status"></p>
+  <section id="start">
+    <p class="big" data-t="startText"></p>
+    <div class="row"><button type="button" id="retry" class="act" data-t="retry"></button><button type="button" id="example" data-t="example"></button></div>
+  </section>
+  <div id="work" hidden>
+    <section id="label">
+      <h2 id="verdict"></h2>
+      <p id="when"></p>
+      <h3 data-t="facts"></h3>
+      <div id="facts"></div>
+      <p id="factsNote" class="dim"></p>
+    </section>
+    <section id="list">
+      <div id="tabs" role="group"></div>
+      <div id="tools">
+        <label class="search"><span data-t="search"></span><input type="search" id="query" autocomplete="off"></label>
+        <label class="pick"><span data-t="kind"></span><select id="kind"></select></label>
+        <label class="check"><input type="checkbox" id="indirect"><span data-t="indirect"></span></label>
+        <button type="button" id="save" data-t="save"></button>
+      </div>
+      <div id="view"></div>
+      <p id="none" data-t="none" hidden></p>
+    </section>
+  </div>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sources"></h3>
+  <ul>
+    <li><a href="https://spdx.org/licenses/" target="_blank" rel="noreferrer">SPDX License List</a></li>
+    <li><a href="https://choosealicense.com/no-permission/" target="_blank" rel="noreferrer">Choose a License: No License</a></li>
+    <li><a href="https://openfontlicense.org/ofl-faq/" target="_blank" rel="noreferrer">SIL Open Font License FAQ</a></li>
+    <li><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noreferrer">Apache License 2.0</a></li>
+    <li><a href="https://creativecommons.org/share-your-work/cclicenses/" target="_blank" rel="noreferrer">Creative Commons: CC Licenses</a></li>
+  </ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <p><a id="workflow" target="_blank" rel="noreferrer" data-t="workflow"></a></p>
+  <label class="pick"><span data-t="theme"></span><select id="theme"></select></label>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'dependency-overview',          // name of the repository; also the prefix for everything stored in the browser
+  version: '1.0.0',      // the release gets the same number, with a v in front
+  file: 'Dependency-Overview.html',      // the finished program in dist/
+  connect: ['https://raw.githubusercontent.com/svgbml/dependency-overview/results/'],  // where the workflow "Scan" puts the results
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Invented results for the example button.
+globalThis.Example = {
+  format: 1, at: new Date().toISOString(),
+  parts: [
+    { eco: 'file', name: 'Heron Sans', version: '2.1', licence: 'OFL-1.1', kind: 'free' },
+    { eco: 'npm', name: 'tide-tables', version: '4.0.2', licence: 'MIT', kind: 'free' },
+    { eco: 'npm', name: 'tide-tables', version: '3.8.0', licence: 'MIT', kind: 'free' },
+    { eco: 'npm', name: 'moonphase', version: '1.3.0', licence: 'MPL-2.0', kind: 'share' },
+    { eco: 'npm', name: 'leftover-math', version: '0.2.1', licence: null, kind: 'unknown' },
+    { eco: 'action', name: 'example/setup-boat', version: 'v2', licence: 'MIT', kind: 'free' },
+    { eco: 'cargo', name: 'barnacle', version: '0.9.1', licence: 'MIT OR Apache-2.0', kind: 'free' },
+    { eco: 'maven', name: 'org.example:shoreline', version: '5.1', licence: 'CC-BY-NC-4.0', kind: 'limited' },
+  ],
+  repos: [
+    { repo: 'tide-clock', owner: 'example', branch: 'main', own: 'MIT', uses: [[0, 'ships', 1, 'heron.woff2'], [1, 'ships', 1, 'package-lock.json'], [4, 'ships', 0, 'package-lock.json'], [5, 'build', 1, '.github/workflows/test.yml']], named: [],
+      findings: [{ level: 'fix', why: 'download', parts: ['Heron Sans'] }, { level: 'check', why: 'unknown', parts: ['leftover-math'] }] },
+    { repo: 'moss-atlas', owner: 'example', branch: 'main', own: null, uses: [[2, 'ships', 1, 'package-lock.json'], [3, 'page', 1, 'index.html'], [5, 'build', 1, '.github/workflows/test.yml']], named: [{ licence: 'CC-BY-SA', count: 14, file: 'pictures.md', line: 3, files: 2 }],
+      findings: [{ level: 'check', why: 'page', parts: ['moonphase'], file: 'index.html' }] },
+    { repo: 'harbour-app', owner: 'example', branch: 'main', own: null, uses: [[6, 'ships', 1, 'Cargo.lock'], [7, 'ships', 1, 'build.gradle']], named: [],
+      findings: [{ level: 'check', why: 'limited', parts: ['org.example:shoreline'], accepted: { nl: 'Deze app is gratis en niet-commercieel.', en: 'This app is free and non-commercial.' } }] },
+    { repo: 'empty-notebook', owner: 'example', branch: 'main', own: null, uses: [], named: [], findings: [] },
+  ],
+};
+</script>
+<script>
+'use strict';
+globalThis.TEXT = {
+  nl: {
+    app: 'Licentieoverzicht', choose: 'Resultaat openen', clear: 'Opnieuw laden', retry: 'Resultaten ophalen', example: 'Bekijk een voorbeeld',
+    startText: 'Wat zit er van anderen in je repositories, en wat vragen zij ervoor terug?',
+    loading: 'De laatste resultaten worden opgehaald.', failed: 'Ophalen lukte niet. Controleer je internetverbinding, of open een resultaat dat je zelf hebt gemaakt.',
+    bad: '{name} is geen resultaat van dit programma.', opened: '{name} is geopend.', isExample: 'Dit is een verzonnen voorbeeld.',
+    v_0: 'Niets om aan te passen', v_1: '1 repository moet iets aanpassen', v_n: '{n} repositories moeten iets aanpassen', old: 'Deze scan is meer dan twee weken oud.',
+    when: 'Gescand op {date}: {repos} met {parts} van anderen.', repo_1: '1 repository', repo_n: '{n} repositories', part_1: '1 onderdeel', part_n: '{n} onderdelen',
+    facts: 'Wat voor licenties', factsNote: 'Onderdelen die een repository zelf noemt of meelevert, samen {n}. Kies een soort om de lijst te zien.',
+    k_free: 'Vrij te gebruiken', k_share: 'Wijzigingen delen', k_limited: 'Met beperking', k_unknown: 'Onbekend',
+    kd_free: 'Meestal wel de licentietekst meeleveren', kd_share: 'Wat je eraan verandert, valt onder dezelfde licentie', kd_limited: 'Bijvoorbeeld alleen niet-commercieel', kd_unknown: 'Geen licentie gevonden of niet herkend',
+    views: 'Onderdelen van het overzicht', tab_todo: 'Aandacht', tab_parts: 'Onderdelen', tab_repos: 'Repositories',
+    search: 'Zoek op naam of licentie', all: 'Alle soorten', kind: 'Soort licentie', indirect: 'Ook indirecte onderdelen', save: 'Lijst opslaan', none: 'Niets gevonden met deze keuze.',
+    fix: 'Aanpassen', check: 'Nakijken', accepted: 'Bekeken en akkoord', nothing: 'De scan vond niets dat aandacht nodig heeft.',
+    w_whole: 'Vraagt om het hele programma onder dezelfde licentie', a_whole: 'Bij de GPL en AGPL moet het hele programma onder die licentie als je het verspreidt. Kies die licentie, of vervang het onderdeel.',
+    w_noText: 'Licentietekst ontbreekt in de repository', a_noText: 'Zet het licentiebestand van de maker naast het bestand.',
+    w_download: 'Licentietekst ontbreekt in de download', a_download: 'De tekst staat wel in de repository, maar niet in het HTML-bestand dat mensen downloaden. Laat build.js de tekst in het bestand zetten, bijvoorbeeld bij Uitleg.',
+    w_limited: 'Licentie met een beperking', a_limited: 'Lees de voorwaarden en kijk of je gebruik erbinnen valt.',
+    w_unknown: 'Licentie onbekend', a_unknown: 'Zoek de licentie bij de maker op. Zonder licentie mag je iets meestal niet verspreiden.',
+    w_notices: 'Vermeldingen van pakketten niet gevonden', a_notices: 'Deze pakketten horen bij het programma. De meeste licenties vragen dat je hun tekst meelevert. Een scherm of bestand met alle licenties lost dit in één keer op.',
+    w_data: 'Gegevens of beelden met een beperking genoemd', a_data: 'NC betekent niet-commercieel, ND betekent niet aanpassen. Kijk of het materiaal zo gebruikt mag worden.',
+    w_page: 'Geladen van een andere website', a_page: 'Die website ziet wie de pagina opent, en zonder die website mist de pagina iets. Een kopie in de repository voorkomt beide.',
+    w_unread: 'Een bestand was niet te lezen', a_unread: 'De lijst van deze repository is niet compleet.',
+    more: 'en {n} andere', file: 'Naar het bestand', line: '{file}, regel {n}',
+    version: 'versie {v}', versions: 'versies {v}', noLicence: 'onbekend', usedIn: 'in {repos}',
+    u_ships: 'In het programma', u_page: 'Van een andere website', u_build: 'Om te maken en te testen', named: 'Licenties die in de tekst staan', times: '{licence} ({n} keer)', indirectN: 'en {n} indirect', ownNone: 'Geen eigen licentie', own: 'Eigen licentie: {l}', nobody: 'Alleen eigen werk gevonden.',
+    e_npm: 'npm', e_cargo: 'Rust', e_maven: 'Java en Android', e_gradle: 'Gradle-plugin', e_pypi: 'Python', e_action: 'GitHub Action', e_file: 'kopie in de repository', e_web: 'website', e_text: 'licentietekst',
+    outFile: 'onderdelen.csv', c_repo: 'Repository', c_name: 'Onderdeel', c_version: 'Versie', c_licence: 'Licentie', c_kind: 'Soort', c_use: 'Gebruik', c_eco: 'Herkomst', c_direct: 'Direct', c_file: 'Bestand', yes: 'ja', no: 'nee',
+    ownTitle: 'Je eigen repositories', ownText: '{n} van de {all} repositories hebben zelf geen licentie. Anderen mogen ze bekijken en op GitHub kopiëren, maar de code verder niet gebruiken. Dat is een keuze, geen fout.',
+    workflow: 'Nu opnieuw scannen: open deze pagina en kies Run workflow', sources: 'Bronnen',
+    limits: ['Dit is een hulpmiddel, geen juridisch advies.', 'De scan draait elke maandagochtend op GitHub en leest alleen openbare repositories, zonder forks.', 'Bij Android en Java staan alleen de pakketten die je zelf noemt; wat die weer gebruiken, ontbreekt.', 'Bij Rust en npm staan ook pakketten die alleen voor een ander besturingssysteem zijn of na het bouwen wegvallen.', 'Overgenomen code of gegevens zonder licentiebestand of vermelding vallen niet op.', 'Een licentie in een tekst telt mee als hij genoemd wordt, ook als het om een voorbeeld gaat.'],
+  },
+  en: {
+    app: 'Licence Overview', choose: 'Open results', clear: 'Reload', retry: 'Get the results', example: 'See an example',
+    startText: 'What in your repositories comes from others, and what do they ask in return?',
+    loading: 'Getting the latest results.', failed: 'Could not get the results. Check your internet connection, or open results you made yourself.',
+    bad: '{name} does not hold results of this program.', opened: '{name} is open.', isExample: 'This is an invented example.',
+    v_0: 'Nothing to change', v_1: '1 repository has something to change', v_n: '{n} repositories have something to change', old: 'This scan is more than two weeks old.',
+    when: 'Scanned on {date}: {repos} with {parts} from others.', repo_1: '1 repository', repo_n: '{n} repositories', part_1: '1 part', part_n: '{n} parts',
+    facts: 'Kinds of licences', factsNote: 'Parts that a repository names or includes itself, {n} in all. Choose a kind to see the list.',
+    k_free: 'Free to use', k_share: 'Share changes', k_limited: 'Restricted', k_unknown: 'Unknown',
+    kd_free: 'Usually you do have to include the licence text', kd_share: 'What you change in it falls under the same licence', kd_limited: 'For example non-commercial only', kd_unknown: 'No licence found, or not recognised',
+    views: 'Parts of the overview', tab_todo: 'Attention', tab_parts: 'Parts', tab_repos: 'Repositories',
+    search: 'Search by name or licence', all: 'All kinds', kind: 'Kind of licence', indirect: 'Indirect parts too', save: 'Save list', none: 'Nothing matches this choice.',
+    fix: 'Change', check: 'Check', accepted: 'Reviewed and accepted', nothing: 'The scan found nothing that needs attention.',
+    w_whole: 'Asks for the whole program under the same licence', a_whole: 'With the GPL and AGPL the whole program has to be under that licence when you distribute it. Choose that licence, or replace the part.',
+    w_noText: 'Licence text missing from the repository', a_noText: 'Put the maker\'s licence file next to the file.',
+    w_download: 'Licence text missing from the download', a_download: 'The text is in the repository, but not in the HTML file that people download. Let build.js put the text in the file, for example under Help.',
+    w_limited: 'Licence with a restriction', a_limited: 'Read the terms and see whether your use is allowed.',
+    w_unknown: 'Licence unknown', a_unknown: 'Look up the licence with the maker. Without a licence you usually may not distribute something.',
+    w_notices: 'Notices of packages not found', a_notices: 'These packages belong to the program. Most licences ask you to include their text. One screen or file with all licences solves this at once.',
+    w_data: 'Data or pictures with a restriction named', a_data: 'NC means non-commercial, ND means no changes. See whether the material may be used this way.',
+    w_page: 'Loaded from another website', a_page: 'That website sees who opens the page, and without it the page misses something. A copy in the repository prevents both.',
+    w_unread: 'A file could not be read', a_unread: 'The list of this repository is not complete.',
+    more: 'and {n} others', file: 'Go to the file', line: '{file}, line {n}',
+    version: 'version {v}', versions: 'versions {v}', noLicence: 'unknown', usedIn: 'in {repos}',
+    u_ships: 'In the program', u_page: 'From another website', u_build: 'For making and testing', named: 'Licences named in the text', times: '{licence} ({n} times)', indirectN: 'and {n} indirect', ownNone: 'No licence of its own', own: 'Own licence: {l}', nobody: 'Only own work found.',
+    e_npm: 'npm', e_cargo: 'Rust', e_maven: 'Java and Android', e_gradle: 'Gradle plugin', e_pypi: 'Python', e_action: 'GitHub Action', e_file: 'copy in the repository', e_web: 'website', e_text: 'licence text',
+    outFile: 'parts.csv', c_repo: 'Repository', c_name: 'Part', c_version: 'Version', c_licence: 'Licence', c_kind: 'Kind', c_use: 'Use', c_eco: 'Source', c_direct: 'Direct', c_file: 'File', yes: 'yes', no: 'no',
+    ownTitle: 'Your own repositories', ownText: '{n} of the {all} repositories have no licence of their own. Others may view them and copy them on GitHub, but not use the code beyond that. That is a choice, not a mistake.',
+    workflow: 'Scan again now: open this page and choose Run workflow', sources: 'Sources',
+    limits: ['This is an aid, not legal advice.', 'The scan runs every Monday morning on GitHub and reads public repositories only, without forks.', 'For Android and Java only the packages you name yourself are listed; what those use in turn is missing.', 'For Rust and npm the list includes packages that are only for another operating system or that drop out when building.', 'Code or data taken over without a licence file or mention goes unnoticed.', 'A licence in a text counts when it is named, also when it is only an example.'],
+  },
+};
+</script>
+<script>
+'use strict';
+// The screen. scan.js makes the results; this page only shows them.
+const KINDS = ['free', 'share', 'limited', 'unknown'], USES = ['ships', 'page', 'build'], WHYS = ['whole', 'noText', 'download', 'limited', 'unknown', 'notices', 'data', 'page', 'unread'];
+let result = null, message = ['loading'], view = 'todo', kindOf = '';
+
+const valid = (r) => r?.format === 1 && Array.isArray(r.parts) && Array.isArray(r.repos) && !Number.isNaN(Date.parse(r.at)) && r.repos.every((x) => Array.isArray(x.findings) && Array.isArray(x.named) && Array.isArray(x.uses) && x.uses.every((u) => r.parts[u[0]] && USES.includes(u[1]))) && r.parts.every((p) => typeof p.name === 'string' && KINDS.includes(p.kind));
+const many = (key, n) => t(`${key}_${n === 1 ? 1 : 'n'}`, { n: num(n) });
+const date = (d) => new Date(d).toLocaleDateString(lang === 'nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const outside = (href, text) => el('a', { href, target: '_blank', rel: 'noreferrer' }, text);
+const github = (r, rest = '') => `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.repo)}${rest}`;
+const blob = (r, file, line) => github(r, `/blob/${encodeURIComponent(r.branch)}/${file.split('/').map(encodeURIComponent).join('/')}${line ? `?plain=1#L${line}` : ''}`);
+const has = (q, ...texts) => texts.some((s) => String(s || '').toLowerCase().includes(q));
+const query = () => $('query').value.trim().toLowerCase();
+const licence = (p) => el('span', { className: `lic ${p.kind}` }, p.licence || t('noLicence'));
+
+// The same part in several versions is one row.
+function grouped() {
+  const rows = new Map(), wide = $('indirect').checked;
+  for (const r of result.repos) for (const [i, use, direct, file] of r.uses) {
+    if (!direct && !wide) continue;
+    const p = result.parts[i], key = `${p.eco} ${p.name} ${p.licence}`;
+    const row = rows.get(key) || rows.set(key, { ...p, versions: new Set(), repos: new Map() }).get(key);
+    if (p.version) row.versions.add(p.version);
+    row.repos.set(r, [...(row.repos.get(r) || []), { use, file, version: p.version, direct }]);
+  }
+  return [...rows.values()].sort((a, b) => b.repos.size - a.repos.size || a.name.localeCompare(b.name));
+}
+const visibleParts = () => { const q = query(); return grouped().filter((p) => (!kindOf || p.kind === kindOf) && has(q, p.name, p.licence)); };
+const visibleRepos = () => { const q = query(); return result.repos.map((r) => ({ r, uses: r.uses.filter(([i]) => (!kindOf || result.parts[i].kind === kindOf) && (has(q, r.repo) || has(q, result.parts[i].name, result.parts[i].licence))) })).filter(({ r, uses }) => uses.length || (!kindOf && has(q, r.repo))); };
+
+function names(list, limit = 8) {
+  if (list.length <= limit + 1) return [list.join(', ')];
+  const rest = el('button', { type: 'button', className: 'text' }, t('more', { n: num(list.length - limit) })), box = el('span', {}, `${list.slice(0, limit).join(', ')} `, rest);
+  rest.onclick = () => { box.textContent = list.join(', '); box.tabIndex = -1; box.focus(); };
+  return [box];
+}
+
+function todo() {
+  const q = query(), all = result.repos.flatMap((r) => r.findings.map((f) => ({ r, f }))).filter(({ r, f }) => has(q, r.repo, ...f.parts));
+  const row = ({ r, f }) => el('li', {}, el('b', {}, outside(github(r), r.repo)), el('div', {}, el('div', {}, ...names(f.parts)), ...(f.file ? [outside(blob(r, f.file, f.line), f.line ? t('line', { file: f.file, n: f.line }) : f.file)] : []), ...(f.accepted ? [el('p', { className: 'dim' }, f.accepted[lang] || '')] : [])));
+  const blocks = WHYS.map((why) => [why, all.filter(({ f }) => f.why === why && !f.accepted)]).filter(([, l]) => l.length).sort((a, b) => (b[1][0].f.level === 'fix') - (a[1][0].f.level === 'fix'))
+    .map(([why, l]) => el('section', { className: `why level-${l[0].f.level}` }, el('p', { className: 'level' }, t(l[0].f.level)), el('h3', {}, t(`w_${why}`)), el('p', {}, t(`a_${why}`)), el('ul', {}, ...l.map(row))));
+  const done = all.filter(({ f }) => f.accepted);
+  if (done.length) blocks.push(el('details', {}, el('summary', {}, `${t('accepted')} (${num(done.length)})`), el('ul', {}, ...done.map(({ r, f }) => { const li = row({ r, f }); li.firstChild.after(el('span', {}, t(`w_${f.why}`))); li.className = 'done'; return li; }))));
+  if (!blocks.length && !q) blocks.push(el('p', { className: 'big' }, t('nothing')));
+  const none = result.repos.filter((r) => !r.own).length;
+  if (none && !q) blocks.push(el('section', { className: 'why note' }, el('h3', {}, t('ownTitle')), el('p', {}, t('ownText', { n: num(none), all: num(result.repos.length) }))));
+  return blocks;
+}
+
+const parts = () => visibleParts().map((p) => {
+  const v = [...p.versions].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  return el('details', { className: 'part' }, el('summary', {}, el('span', { className: 'name' }, p.name), licence(p), el('span', { className: 'dim' }, [t(`e_${p.eco}`), ...(v.length ? [t(v.length > 1 ? 'versions' : 'version', { v: v.length > 4 ? `${v[0]} … ${v.at(-1)}` : v.join(', ') })] : []), t('usedIn', { repos: many('repo', p.repos.size) })].join(' · '))),
+    el('ul', {}, ...[...p.repos].map(([r, list]) => el('li', {}, el('b', {}, outside(github(r), r.repo)), el('div', {}, ...list.map((u) => el('div', {}, `${t(`u_${u.use}`)}${u.version ? `, ${u.version}` : ''} · `, outside(blob(r, u.file), u.file))))))));
+});
+
+// One label per repository, written like the ingredients on a package.
+const repos = () => visibleRepos().map(({ r, uses }) => {
+  const box = el('article', {}, el('h3', {}, outside(github(r), r.repo)), el('p', { className: 'dim' }, r.own ? t('own', { l: r.own }) : t('ownNone')));
+  for (const use of USES) {
+    const list = uses.filter((u) => u[1] === use), shown = list.filter((u) => u[2] || $('indirect').checked), hidden = list.length - shown.length;
+    if (!list.length) continue;
+    const line = el('p', {}, el('b', {}, `${t(`u_${use}`)}: `));
+    shown.map(([i]) => result.parts[i]).sort((a, b) => a.name.localeCompare(b.name)).forEach((p, i) => line.append(i ? ', ' : '', el('span', { className: p.kind === 'free' ? '' : 'loud' }, p.name), ' (', licence(p), ')'));
+    if (hidden) line.append(shown.length ? ' ' : '', t('indirectN', { n: num(hidden) }));
+    line.append('.');
+    box.append(line);
+  }
+  if (r.named.length) { const line = el('p', {}, el('b', {}, `${t('named')}: `)); r.named.forEach((n, i) => line.append(i ? ', ' : '', outside(blob(r, n.file, n.line), t('times', { licence: n.licence, n: num(n.count) })))); line.append('.'); box.append(line); }
+  if (!r.uses.length && !r.named.length) box.append(el('p', {}, t('nobody')));
+  return box;
+});
+
+function renderList() {
+  $('tools').dataset.view = view;
+  const list = { todo, parts, repos }[view]();
+  $('view').className = view;
+  $('view').replaceChildren(...list);
+  $('none').hidden = list.length > 0;
+}
+function render() { // called at the start and after a change of language
+  $('start').hidden = !!result;
+  $('work').hidden = !result;
+  $('status').textContent = message ? t(...message) : '';
+  $('workflow').href = `https://github.com/svgbml/${TOOL.id}/actions/workflows/scan.yml`;
+  if (!result) return;
+  const fix = result.repos.filter((r) => r.findings.some((f) => f.level === 'fix' && !f.accepted)).length;
+  $('verdict').textContent = t(`v_${Math.min(fix, 2) === 2 ? 'n' : fix}`, { n: num(fix) });
+  $('when').textContent = [t('when', { date: date(result.at), repos: many('repo', result.repos.length), parts: many('part', result.parts.length) }), ...(Date.now() - Date.parse(result.at) > 14 * 864e5 ? [t('old')] : [])].join(' ');
+  const direct = new Set(result.repos.flatMap((r) => r.uses.filter((u) => u[2]).map((u) => u[0]))), count = (k) => [...direct].filter((i) => result.parts[i].kind === k).length;
+  $('facts').replaceChildren(...KINDS.map((k) => {
+    const b = el('button', { type: 'button', className: k }, el('span', {}, el('b', {}, t(`k_${k}`)), el('small', {}, t(`kd_${k}`))), el('strong', {}, num(count(k))));
+    b.onclick = () => { kindOf = k; view = 'parts'; $('indirect').checked = false; $('query').value = ''; render(); $('list').scrollIntoView({ block: 'start' }); $('tabs').children[1].focus({ preventScroll: true }); };
+    return b;
+  }));
+  $('factsNote').textContent = t('factsNote', { n: num(direct.size) });
+  $('tabs').ariaLabel = t('views');
+  $('tabs').replaceChildren(...['todo', 'parts', 'repos'].map((v, i) => {
+    const b = el('button', { type: 'button' }, t(`tab_${v}`));
+    b.setAttribute('aria-pressed', v === view);
+    b.onclick = () => { view = v; render(); $('tabs').children[i].focus(); };
+    return b;
+  }));
+  $('kind').replaceChildren(el('option', { value: '' }, t('all')), ...KINDS.map((k) => el('option', { value: k }, t(`k_${k}`))));
+  $('kind').value = kindOf;
+  renderList();
+}
+
+function show(data, note) {
+  if (valid(data)) { result = data; message = note; } else message = ['bad', { name: note?.[1]?.name || 'results.json' }];
+  render();
+}
+async function load() {
+  message = ['loading'];
+  render();
+  try {
+    const r = await fetch(`${TOOL.connect[0]}results.json`, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    if (!result) show(data, null); // a file opened in the meantime stays
+  } catch { if (!result) { message = ['failed']; render(); } }
+}
+$('retry').onclick = load;
+$('example').onclick = () => show(Example, ['isExample']);
+$('query').oninput = renderList;
+$('kind').onchange = () => { kindOf = $('kind').value; renderList(); };
+$('indirect').onchange = renderList;
+$('save').onclick = () => download(t('outFile'), Kit.toCsv([['c_repo', 'c_name', 'c_version', 'c_licence', 'c_kind', 'c_use', 'c_direct', 'c_eco', 'c_file'].map((k) => t(k)),
+  ...visibleRepos().flatMap(({ r, uses }) => uses.filter((u) => u[2] || $('indirect').checked).map(([i, use, direct, file]) => { const p = result.parts[i]; return [r.repo, p.name, p.version || '', p.licence || '', t(`k_${p.kind}`), t(`u_${use}`), t(direct ? 'yes' : 'no'), t(`e_${p.eco}`), file]; }))], lang));
+onFiles(async ([file]) => { let data = null; try { data = JSON.parse(await readText(file)); } catch { /* show() says so */ } show(data, ['opened', { name: file.name }]); });
+start();
+load();
+</script>
+</body>
+</html>
