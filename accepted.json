@@ -1,0 +1,6 @@
+[
+  { "repo": "MinePather", "why": "notices", "parts": ["com.google.code.gson:gson"], "nl": "Gson zit al in Minecraft zelf en wordt niet meegeleverd.", "en": "Gson is part of Minecraft itself and is not included." },
+  { "repo": "ov-tool", "why": "notices", "parts": ["@bubblewrap/core"], "nl": "Bubblewrap maakt alleen de Android-app.", "en": "Bubblewrap only builds the Android app." },
+  { "repo": "nmr-viewer", "why": "unknown", "parts": ["nmrshiftdb2"], "nl": "Eigen licentie van nmrshiftdb2, afgeleid van de ODbL. De tekst staat in data/ en de README noemt de bron.", "en": "Licence of nmrshiftdb2 itself, derived from the ODbL. The text is in data/ and the README names the source." },
+  { "repo": "leeromgeving", "why": "data", "parts": ["CC-BY-NC-ND"], "nl": "Een los bijschrift uit de lesslides. De foto zelf staat er niet bij.", "en": "A caption left over from the slides. The photo itself is not included." }
+]

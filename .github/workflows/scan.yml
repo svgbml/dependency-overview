@@ -1,0 +1,37 @@
+# Lists what all public repositories use from others and puts the result on the branch "results", where the page reads it.
+name: Scan
+on:
+  schedule:
+    - cron: '53 4 * * 1'   # Monday, 05:53 or 06:53 in the Netherlands
+  push:
+    branches: [main]
+    paths: [scan.js, read.js, registry.js, licences.js, fontname.js, toml.js, accepted.json, .github/workflows/scan.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: scan
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/results/results.json" -o "$RUNNER_TEMP/old.json" || true
+      - run: node scan.js --owner "$GITHUB_REPOSITORY_OWNER" --previous "$RUNNER_TEMP/old.json" --out "$RUNNER_TEMP/results.json"
+      # One commit without history: only the newest result matters.
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan results
+          git rm -rfq .
+          mv "$RUNNER_TEMP/results.json" results.json
+          git add results.json
+          git commit -qm 'Newest results'
+          git push -qf origin results
+      # GitHub stops schedules in a repository without activity for 60 days; this keeps the schedule on.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/scan.yml/enable"

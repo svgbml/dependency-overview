@@ -1,0 +1,3 @@
+- Laat zien welke pakketten, lettertypen en andere onderdelen van anderen in al je openbare repositories zitten, met hun licentie.
+- Wijst aan waar een licentietekst ontbreekt, ook in het bestand dat mensen downloaden.
+- De scan draait elke week vanzelf op GitHub; de lijst is op te slaan voor Excel.
